@@ -80,6 +80,12 @@ export function RoutineScreen({
                 </View>
               </View>
             </Card>
+            {routine.trainerNote?.trim() ? (
+              <Card className="gap-md">
+                <Text variant="title">Nota de tu entrenador</Text>
+                <Text variant="body-m">{routine.trainerNote}</Text>
+              </Card>
+            ) : null}
             <Text variant="title">Sesiones</Text>
             {routine.sessions.map(day => (
               <ListItem

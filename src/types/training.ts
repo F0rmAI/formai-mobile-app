@@ -48,6 +48,9 @@ export interface ActiveRoutine {
   /** Today's workout identifier, null on a rest day. */ todayWorkoutSessionId:
     | string
     | null;
+  /** Trainer note for this assignment; absent in legacy responses. */ trainerNote?:
+    | string
+    | null;
   /** Ordered sessions. */ sessions: RoutineDay[];
 }
 /** Recorded set. */
