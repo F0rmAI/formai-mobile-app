@@ -41,3 +41,19 @@ test('preserves a rest day with nullable today fields', async () => {
     routine,
   );
 });
+
+test('preserves the trainer note and personalized load and rest returned by the API', async () => {
+  const routine = {
+    trainerNote: 'Cuida la rodilla',
+    sessions: [
+      {
+        order: 1,
+        exercises: [{ exerciseId: 'e1', targetLoadKg: 12.5, restSeconds: 0 }],
+      },
+    ],
+  };
+  get.mockResolvedValue(routine);
+  await expect(activeRoutineService.getActiveRoutine()).resolves.toEqual(
+    routine,
+  );
+});
