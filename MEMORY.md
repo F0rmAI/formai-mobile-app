@@ -1,41 +1,40 @@
 # MEMORY.md - FormAI Mobile App
 
-Inter-session project memory. This file contains about 50 lines: summarize or remove content that no longer adds value.
+Inter-session project memory. Keep this file concise (about 50 lines); never store credentials.
 
-## Current status (2026-10-04)
-- `fix/local-date-and-session-status`: device time zone header, latest result per routine day, Progress reload on focus. Needs `formai-api` branch `feature/client-timezone-and-day-validation`. Jest and audit pass; iOS/Android and API E2E not yet verified.
-- `develop` holds auth, activation (incl. US-035 join another trainer), today session, routine, progress/history, profile and local reminders. Release 0.1.0 candidate prepared for PR to `main`.
-- TP scope (TB1, due 2026-10-09): US-002, 004, 005, 012, 013, 014, 015, 035, 036. All pass an API E2E run against local `formai-api`.
-- Screens aligned with Figma `formai_mobile_mockup` + `formai_wireflows` 1-4. Machine recognition (wireflow 5 / TB2) remains for a later increment.
+## Current status (2026-10-08)
+- Branch `feature/global-exercises-and-assignment-personalization`, based on develop aligned with main (0.1.1). Local changes only; no commit, push or deployment.
+- ActiveRoutine accepts trainerNote and RoutineScreen shows a note card only for nonblank notes. Existing screens display the API's personalized loads/rests.
+- 148 tests pass; typecheck and ESLint/Prettier/TSDoc pass. QS audit: no errors or warnings. Tokens remain byte-identical to web.
+- Native debug builds pass for iOS and Android. Android activated a client, showed personalized values and recorded a set; the web trainer saw that set. iOS 27 showed the same note and prescriptions.
+- iOS 26.4 launches successfully; warm and cold custom-scheme recovery links open the reset screen after the scene lifecycle adaptation.
+- Evidence is outside repositories under `formai/validation/2026-10-08-global-exercises`. Requirements are v0.5.0 in canonical OneDrive documents.
 
-## Decisions (and why)
-- A day is the client's own date: the HTTP client sends the device IANA zone in `X-Client-Timezone` (omitted if `Intl` gives none, since the API answers 400 to an unknown zone) and the API schedules by it. A UTC server used to show the next day's session from 19:00 in Peru.
-- Routine days show `lastSessionDate` / `lastSessionStatus` from `active-routines/me`; without them the card keeps "Por realizar".
-- Today distinguishes a local training day awaiting scheduling from a genuine rest day; Progress reloads when its tab gains focus.
-- `API_URL` includes `/api/v1`; service paths start at the resource (`/authentication/...`), so the version prefix has one owner. Debug uses emulator defaults; release requires a private build-time value.
-- No CLIENT reminder endpoints exist: prefs live in AsyncStorage; notifications are local (Notifee). Do not invent HTTP reminder services.
-- Never fake data the API lacks: no trainer name ("Mi entrenador"), no equipment/muscle subtitle, no session duration.
-- Training days for scheduling come from `active-routines/me`; skip today's fire if session status is `COMPLETED`.
-- Backend DTOs stay authoritative for progress charts; stats/adherence derived from workout sessions.
-- Session refresh shares one request after 401/403 and retries once.
-- Android release signing reads credentials from environment variables; debug signing requires an explicit demo-only Gradle property.
+## Decisions
+- App → Screens → Components and Screens → Hooks → Services → apiClient. Components remain presentational; screens never import services.
+- React Native 0.87.1, React 19.3.0 and Tailwind 4.3.3 remain pinned; no Expo or new native dependency was introduced.
+- iOS uses SceneDelegate and a scene manifest: SDK 27 traps on launch with only the old AppDelegate lifecycle. AppDelegate retains the React Native factory; the scene owns its window.
+- Cold URL contexts/user activities become initial launch options; warm scheme/universal links forward through RCTLinkingManager.
+- FormAIAppDependencyProvider excludes only SampleTurboModule from eager setup. RN 0.87.1 codegen lists this sample although its prebuilt iOS framework omits it. Revisit upon an approved RN upgrade.
+- A day is the client's own date: HTTP sends X-Client-Timezone when Intl provides a valid IANA zone; the API schedules by it.
+- Routine days use lastSessionDate/lastSessionStatus; Today distinguishes an awaiting training session from a real rest day. Progress reloads on focus.
+- API_URL includes /api/v1; paths start at the resource. Debug defaults to simulator/emulator localhost; release requires a private build-time value.
+- Reminder preferences are local AsyncStorage and delivery is on-device Notifee. No backend reminder endpoint exists.
+- Never fabricate missing trainer name, equipment subtitles or session duration. Progress DTOs remain authoritative.
+- Session refresh shares one request after 401/403 and retries once; stale copied refresh tokens revoke account sessions.
 
-## Lessons learned and mistakes to avoid
-- Figma mockup frames clip a `Content` node taller than 852px: inspect the `Content` node, not the frame, or content below the fold is missed.
-- Figma MCP `get_metadata` without nodeId lists only the first page; use `use_figma` with `figma.root.children` to list all pages.
-- For local `formai-api`, set `JWT_COOKIE_SECURE=false`. Sign-in body needs `application: MOBILE_APP`.
-- Xcode 27 rejects pod targets below iOS 15: the Podfile `post_install` raises them to `min_ios_version_supported`.
-- `className` only on RN core components; Android uses `accessibilityRole="tablist"`.
-- On Windows Gradle path-length failures under Cursor sandbox, set `GRADLE_USER_HOME=C:\g`.
+## Pitfalls
+- Local API needs JWT_COOKIE_SECURE=false; sign-in uses application MOBILE_APP. Disable outbound mail on the local API with blank Brevo key/sender.
+- iOS automation must tap the editable field rather than its separate label (often index 1). Reveal secure text before typing with Maestro; dismiss Save Password with Not Now.
+- Maestro screenshots use relative paths under the run's takeScreenshot directory. Absolute paths outside it fail in CLI 2.11.0.
+- iOS openLink can show an Open confirmation; acknowledge it before asserting the target screen.
+- Xcode 27 rejects old pod deployment targets; Podfile raises them to min_ios_version_supported.
+- className works only on RN core components. Android requires tablist, not tabbar.
+- ANDROID_SDK_ROOT may point to a stale directory; use the actual Library/Android/sdk for local builds/emulator.
+- Tests mock native modules and CSS. tokens.css must remain byte-identical to web.
 
-## Known limits
-- A previous public history contains a production API URL and demo credentials. Removing them from the release tree does not erase existing commits; rotate credentials if reused.
-- Distribution still needs private API and signing values supplied by the release environment.
-- Reminder delivery is on-device only (no FCM / server push). Preview 4.3 is an in-app mock.
-- Android emulator run not verified in the 2026-10-03 session (no device attached).
-
-## Demo data
-- Windows seed: `powershell -File scripts/seed-progress-demo.ps1` requires local demo users and `FORMAI_SEED_*` environment values. A fresh DB has no users: create them through the API (sign-up trainer, register client, activate code).
-
-## Next steps
-- Verify on Android emulator; then machine scan (wireflow 5 / TB2).
+## Known limits / next work
+- Release distribution still needs private API/signing values. The native validations here used debug builds.
+- HTTPS recovery links need domain associations; only the custom scheme was exercised locally.
+- Machine recognition remains TB2. Local reminder preview is an in-app mock; no FCM/server push.
+- Public history may contain older demo values; cleaning the current tree does not rewrite history.
