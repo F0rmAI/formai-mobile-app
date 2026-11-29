@@ -1,41 +1,42 @@
 # MEMORY.md - FormAI Mobile App
 
-Inter-session project memory. This file contains about 50 lines: summarize or remove content that no longer adds value.
+Inter-session project memory. Keep this file concise (about 50 lines); never store credentials.
 
-## Current status (2026-10-04)
-- `fix/local-date-and-session-status`: device time zone header, latest result per routine day, Progress reload on focus. Needs `formai-api` branch `feature/client-timezone-and-day-validation`. Jest and audit pass; iOS/Android and API E2E not yet verified.
-- `develop` holds auth, activation (incl. US-035 join another trainer), today session, routine, progress/history, profile and local reminders. Release 0.1.0 candidate prepared for PR to `main`.
-- TP scope (TB1, due 2026-10-09): US-002, 004, 005, 012, 013, 014, 015, 035, 036. All pass an API E2E run against local `formai-api`.
-- Screens aligned with Figma `formai_mobile_mockup` + `formai_wireflows` 1-4. Machine recognition (wireflow 5 / TB2) remains for a later increment.
+## Current status (2026-11-28)
+- Migrated (owner approved) from bare React Native CLI 0.87.1 to Expo SDK 58 managed workflow: React Native 0.88.1; React 19.3.0, Tailwind 4.3.3 and Uniwind 1.12.0 unchanged.
+- `ios/`, `android/`, Gemfile, vendor and react-native.config.js removed; native folders come from `npx expo prebuild` and are gitignored. Expo config and plugins live in `app.json`.
+- Verified in Expo Go (iOS 27 simulator, iPhone 18 Pro) against the local API: client sign-in; Scan with a gallery photo recognized as "Prensa de pierna 45°" at 97 %; guide opens and the MP4 animation plays.
+- 253 tests in 32 suites; `npm run typecheck`, `npm run lint`, `npm test` and `npm run doctor` (20/20) pass. CI (`.github/workflows/ci.yml`, Node 22) runs npm ci, lint, typecheck and test.
+- Branch `feature/machine-catalog-and-recognition`, uncommitted local changes; no commit, push or tag. Release waits for the owner.
+- Android has not been verified since the migration (no record).
 
-## Decisions (and why)
-- A day is the client's own date: the HTTP client sends the device IANA zone in `X-Client-Timezone` (omitted if `Intl` gives none, since the API answers 400 to an unknown zone) and the API schedules by it. A UTC server used to show the next day's session from 19:00 in Peru.
-- Routine days show `lastSessionDate` / `lastSessionStatus` from `active-routines/me`; without them the card keeps "Por realizar".
-- Today distinguishes a local training day awaiting scheduling from a genuine rest day; Progress reloads when its tab gains focus.
-- `API_URL` includes `/api/v1`; service paths start at the resource (`/authentication/...`), so the version prefix has one owner. Debug uses emulator defaults; release requires a private build-time value.
-- No CLIENT reminder endpoints exist: prefs live in AsyncStorage; notifications are local (Notifee). Do not invent HTTP reminder services.
-- Never fake data the API lacks: no trainer name ("Mi entrenador"), no equipment/muscle subtitle, no session duration.
-- Training days for scheduling come from `active-routines/me`; skip today's fire if session status is `COMPLETED`.
-- Backend DTOs stay authoritative for progress charts; stats/adherence derived from workout sessions.
-- Session refresh shares one request after 401/403 and retries once.
-- Android release signing reads credentials from environment variables; debug signing requires an explicit demo-only Gradle property.
+## Decisions
+- Expo managed workflow: `npx expo start` with Expo Go for quick checks; `npm run ios` / `npm run android` (expo run:*) for dev builds.
+- Notifications: expo-notifications, local reminders only (no remote push). Reminder preferences are local AsyncStorage; no backend reminder endpoint exists.
+- Photos: expo-image-picker + expo-image-manipulator re-encode every photo to JPEG up to 1600 px, because iPhone produces HEIC/PNG. Recognition uploads only multipart `photo` with `reuseAuthorized=false`.
+- Video guides: expo-video (`useVideoPlayer` + `VideoView`). Fonts: expo-font `useFonts` in App.tsx.
+- API URL: `process.env.EXPO_PUBLIC_API_URL`; if empty in development, `http://<Metro host IP>:8080/api/v1` from expo-constants hostUri. It includes /api/v1; paths start at the resource. Relative animation URLs resolve against the API origin, without /api/v1.
+- Deep links: `formai://`, `https://formai.app` and `Linking.createURL('/')` (exp:// in Expo Go).
+- Architecture: App → Screens → Components; Screens → Hooks → Services → apiClient. Screens never import services; components stay presentational.
+- Exact JSON resources in DESIGN_BRIEF are authoritative. UsageGuide has no name/group; enrich from recognizable-machines.
+- targetLoadKg is number | null; zero is an assigned load; free load starts empty; formatTargetLoad centralizes display. Recorded loadKg stays numeric and mandatory.
+- A day is the client's own date: HTTP sends X-Client-Timezone (valid IANA zone); the API schedules by it.
+- Session refresh: one shared request after the first 401/403, retried once; a 403 after the retry is access denied.
+- Recognition: UNCERTAIN candidate[0] confirms; RECOGNIZED "yes" confirms, "no" routes to correction. Guide views fire once per opening, not on retries.
+- Never fabricate a missing trainer name, equipment subtitle or session duration; progress DTOs stay authoritative.
 
-## Lessons learned and mistakes to avoid
-- Figma mockup frames clip a `Content` node taller than 852px: inspect the `Content` node, not the frame, or content below the fold is missed.
-- Figma MCP `get_metadata` without nodeId lists only the first page; use `use_figma` with `figma.root.children` to list all pages.
-- For local `formai-api`, set `JWT_COOKIE_SECURE=false`. Sign-in body needs `application: MOBILE_APP`.
-- Xcode 27 rejects pod targets below iOS 15: the Podfile `post_install` raises them to `min_ios_version_supported`.
-- `className` only on RN core components; Android uses `accessibilityRole="tablist"`.
-- On Windows Gradle path-length failures under Cursor sandbox, set `GRADLE_USER_HOME=C:\g`.
+## Pitfalls
+- The local API needs `JWT_COOKIE_SECURE=false`: native cookie stores drop Secure cookies over HTTP, so sign-in can return 200 without a session.
+- Uniwind 1.12–1.14 replaces `react-native` with a proxy without `AssetRegistry` (new in RN 0.88): expo-asset and expo-font fail with "getAssetByID of undefined". `index.js` defines the getter from `react-native/asset-registry`; keep it until Uniwind exports it.
+- Expo fetch/FormData rejects RN `{uri,name,type}` parts ("Unsupported FormDataPart implementation"). Send `new File(uri)` from expo-file-system; the .jpg extension gives image/jpeg.
+- Button defaults to self-start; overlays use self-center.
+- className works only on RN core components; Android requires `tablist`, not `tabbar`.
+- Absolute BottomNav reports its measured height; TabScreenLayout reserves that height plus the bottom safe-area inset.
+- Tests mock native modules and CSS. tokens.css must stay byte-identical to the web app.
 
-## Known limits
-- A previous public history contains a production API URL and demo credentials. Removing them from the release tree does not erase existing commits; rotate credentials if reused.
-- Distribution still needs private API and signing values supplied by the release environment.
-- Reminder delivery is on-device only (no FCM / server push). Preview 4.3 is an in-app mock.
-- Android emulator run not verified in the 2026-10-03 session (no device attached).
-
-## Demo data
-- Windows seed: `powershell -File scripts/seed-progress-demo.ps1` requires local demo users and `FORMAI_SEED_*` environment values. A fresh DB has no users: create them through the API (sign-up trainer, register client, activate code).
-
-## Next steps
-- Verify on Android emulator; then machine scan (wireflow 5 / TB2).
+## Known limits / next work
+- Release distribution: API URL, signing and HTTPS values are not documented after the migration; private values stay outside the repository.
+- HTTPS recovery links need domain associations; only the custom scheme was exercised.
+- Android verification after the Expo migration is pending.
+- Reminder preview is an in-app mock; there is no remote push.
+- Public history may contain older demo values; cleaning the current tree does not rewrite history.

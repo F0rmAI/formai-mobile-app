@@ -13,6 +13,7 @@ de FormAI (Figma › `formai_design_system`).
 | `progress/` | Componentes del flujo Progreso: `StatCard`, `AdherenceCard`, `ProgressLineChart`, `WorkoutHistoryItem`, `HistoryFilterDialog`, `SetSummaryTile`. |
 | `history/` | Chip del rango de fechas aplicado en el historial. |
 | `reminders/` | Ajustes y preview de recordatorios locales: `ReminderSettingsCard`, `ReminderPreviewModal`. |
+| `recognition/` | Filas del catálogo/candidatos y contenido de guías publicadas; reciben datos y callbacks. |
 | `training/` | Componentes de la sesión de hoy y rutina, incluido el panel de corrección de series. |
 
 ### `layout/` en esta app
@@ -21,7 +22,7 @@ de FormAI (Figma › `formai_design_system`).
 |---|---|
 | `AppHeader` | Header principal con marca y avatar. |
 | `TopBar` | Barra superior con botón volver y acción opcional. |
-| `BottomNav` / `NavItem` | Navegación inferior (MVP: Hoy, Progreso, Perfil; TB2 agrega Escanear). |
+| `BottomNav` / `NavItem` | Navegación inferior (Hoy, Escanear, Progreso, Perfil). |
 | `TabScreenLayout` | Estructura de las pantallas con navegación inferior: header, título y contenido desplazable. |
 | `ScreenContainer` / `InsetToast` | Insets del sistema para rutas completas y avisos sobre la zona de gestos. |
 

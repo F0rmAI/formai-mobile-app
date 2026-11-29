@@ -1,19 +1,16 @@
-const { getDefaultConfig, mergeConfig } = require('@react-native/metro-config');
+const { getDefaultConfig } = require('expo/metro-config');
 const { withUniwindConfig } = require('uniwind/metro');
 
 /**
- * Metro configuration
- * https://reactnative.dev/docs/metro
+ * Metro configuration for Expo.
+ * https://docs.expo.dev/guides/customizing-metro
  *
- * @type {import('@react-native/metro-config').MetroConfig}
+ * @type {import('expo/metro-config').MetroConfig}
  */
-const config = {};
+const config = getDefaultConfig(__dirname);
 
 // Uniwind (Tailwind CSS v4 for React Native) must be the outermost wrapper.
-module.exports = withUniwindConfig(
-  mergeConfig(getDefaultConfig(__dirname), config),
-  {
-    cssEntryFile: './src/global.css',
-    dtsFile: './src/types/uniwind-types.d.ts',
-  },
-);
+module.exports = withUniwindConfig(config, {
+  cssEntryFile: './src/global.css',
+  dtsFile: './src/types/uniwind-types.d.ts',
+});

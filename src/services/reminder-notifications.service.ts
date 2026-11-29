@@ -1,10 +1,12 @@
 /**
- * Local workout reminder scheduling via Notifee (not HTTP).
+ * Local workout reminder scheduling via expo-notifications (not HTTP).
  *
  * @author Christian
  * @packageDocumentation
  */
 
+import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
 import type { ReminderPrefs, ReminderPreviewContent } from '@/types/reminders';
 import type { ActiveRoutine, TrainingDay, WorkoutStatus } from '@/types/training';
 import {
@@ -16,40 +18,22 @@ import {
 const CHANNEL_ID = 'workout_reminders';
 const ID_PREFIX = 'formai-reminder-';
 
-type NotifeeModule = typeof import('@notifee/react-native');
+/** Shows reminders as banners even when the app is in the foreground. */
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowBanner: true,
+    shouldShowList: true,
+    shouldPlaySound: false,
+    shouldSetBadge: false,
+  }),
+});
 
-let cachedNotifee: NotifeeModule | null | undefined;
-
-/**
- * Lazily loads Notifee. Returns `null` when the native binary was not rebuilt
- * with the package (common until `npm run android` succeeds after install).
- */
-function getNotifee(): NotifeeModule | null {
-  if (cachedNotifee !== undefined) {
-    return cachedNotifee;
-  }
-  try {
-    // Require at call time so Profile can mount without a linked native module.
-    const mod = require('@notifee/react-native') as NotifeeModule;
-    // Touching default triggers native lookup; catch "native module not found".
-    if (!mod?.default) {
-      cachedNotifee = null;
-      return null;
-    }
-    cachedNotifee = mod;
-    return mod;
-  } catch {
-    cachedNotifee = null;
-    return null;
-  }
-}
-
-async function ensureChannel(mod: NotifeeModule) {
-  const { default: notifee, AndroidImportance } = mod;
-  await notifee.createChannel({
-    id: CHANNEL_ID,
+/** Creates the Android channel; iOS ignores it. */
+async function ensureChannel() {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync(CHANNEL_ID, {
     name: 'Recordatorios de sesión',
-    importance: AndroidImportance.HIGH,
+    importance: Notifications.AndroidImportance.HIGH,
   });
 }
 
@@ -68,12 +52,13 @@ export interface SyncReminderScheduleInput {
 /** Schedules and cancels on-device workout reminders. */
 export const reminderNotificationsService = {
   /**
-   * Whether the Notifee native module is linked in this binary.
+   * Whether local notifications can run on this device.
    *
-   * @returns `true` when local notifications can run.
+   * @returns `true` on iOS and Android, where expo-notifications is available in Expo Go and in
+   * native builds.
    */
   isAvailable(): boolean {
-    return getNotifee() != null;
+    return Platform.OS === 'ios' || Platform.OS === 'android';
   },
 
   /**
@@ -82,19 +67,17 @@ export const reminderNotificationsService = {
    * @returns `true` when notifications may be shown.
    */
   async requestPermission(): Promise<boolean> {
-    const mod = getNotifee();
-    if (!mod) {
-      return false;
-    }
     try {
-      const { default: notifee, AuthorizationStatus } = mod;
-      const settings = await notifee.requestPermission();
+      const current = await Notifications.getPermissionsAsync();
+      if (current.granted || current.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL) {
+        return true;
+      }
+      const requested = await Notifications.requestPermissionsAsync();
       return (
-        settings.authorizationStatus === AuthorizationStatus.AUTHORIZED ||
-        settings.authorizationStatus === AuthorizationStatus.PROVISIONAL
+        requested.granted ||
+        requested.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL
       );
     } catch {
-      cachedNotifee = null;
       return false;
     }
   },
@@ -103,20 +86,16 @@ export const reminderNotificationsService = {
    * Cancels every FormAI reminder notification.
    */
   async cancelAll(): Promise<void> {
-    const mod = getNotifee();
-    if (!mod) {
-      return;
-    }
     try {
-      const { default: notifee } = mod;
-      const ids = await notifee.getTriggerNotificationIds();
+      const scheduled = await Notifications.getAllScheduledNotificationsAsync();
       await Promise.all(
-        ids
+        scheduled
+          .map((request) => request.identifier)
           .filter((id) => id.startsWith(ID_PREFIX))
-          .map((id) => notifee.cancelNotification(id)),
+          .map((id) => Notifications.cancelScheduledNotificationAsync(id)),
       );
     } catch {
-      cachedNotifee = null;
+      // Nothing scheduled can be read: there is nothing to cancel.
     }
   },
 
@@ -126,19 +105,10 @@ export const reminderNotificationsService = {
    * @param content - Title and body to show.
    */
   async displaySample(content: ReminderPreviewContent): Promise<void> {
-    const mod = getNotifee();
-    if (!mod) {
-      return;
-    }
-    const { default: notifee } = mod;
-    await ensureChannel(mod);
-    await notifee.displayNotification({
-      title: content.title,
-      body: content.body,
-      android: {
-        channelId: CHANNEL_ID,
-        pressAction: { id: 'default' },
-      },
+    await ensureChannel();
+    await Notifications.scheduleNotificationAsync({
+      content: { title: content.title, body: content.body },
+      trigger: null,
     });
   },
 
@@ -148,19 +118,13 @@ export const reminderNotificationsService = {
    * @param input - Prefs, routine and today's status.
    */
   async syncSchedule(input: SyncReminderScheduleInput): Promise<void> {
-    const mod = getNotifee();
-    if (!mod) {
-      return;
-    }
-
     await this.cancelAll();
     const { prefs, routine, todayStatus } = input;
     if (!prefs.enabled || !routine || routine.trainingDays.length === 0) {
       return;
     }
 
-    const { default: notifee, AlarmType, TriggerType } = mod;
-    await ensureChannel(mod);
+    await ensureChannel();
     const now = new Date();
     const dates = upcomingTrainingDates(
       routine.trainingDays as TrainingDay[],
@@ -198,26 +162,16 @@ export const reminderNotificationsService = {
         now,
       );
       const copy = buildReminderCopy(day);
-      const id = `${ID_PREFIX}${fireAt.toISOString()}`;
 
-      await notifee.createTriggerNotification(
-        {
-          id,
-          title: copy.title,
-          body: copy.body,
-          android: {
-            channelId: CHANNEL_ID,
-            pressAction: { id: 'default' },
-          },
+      await Notifications.scheduleNotificationAsync({
+        identifier: `${ID_PREFIX}${fireAt.toISOString()}`,
+        content: { title: copy.title, body: copy.body },
+        trigger: {
+          type: Notifications.SchedulableTriggerInputTypes.DATE,
+          date: fireAt,
+          channelId: CHANNEL_ID,
         },
-        {
-          type: TriggerType.TIMESTAMP,
-          timestamp: fireAt.getTime(),
-          alarmManager: {
-            type: AlarmType.SET_EXACT_AND_ALLOW_WHILE_IDLE,
-          },
-        },
-      );
+      });
     }
   },
 };

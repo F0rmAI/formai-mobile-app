@@ -89,3 +89,9 @@ yarn-error.log
 
 # ── Herramientas de testing / agentes ────────────────────────────────
 .playwright-mcp
+
+# Expo (continuous native generation: ios/ and android/ come from `npx expo prebuild`)
+.expo/
+/ios
+/android
+!.env.example

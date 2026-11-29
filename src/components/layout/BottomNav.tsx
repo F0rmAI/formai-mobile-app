@@ -5,7 +5,7 @@
  * @packageDocumentation
  */
 
-import { View } from 'react-native';
+import { View, type ViewProps } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { IconName } from '@/types/ui';
 import { cn } from '@/utils/cn';
@@ -39,6 +39,8 @@ export interface BottomNavProps<K extends string> {
   onChange: (key: K) => void;
   /** Extra classes for layout adjustments from the parent. */
   className?: string;
+  /** Reports the rendered bar height, including its safe-area padding. */
+  onLayout?: ViewProps['onLayout'];
 }
 
 /**
@@ -56,12 +58,14 @@ export function BottomNav<K extends string>({
   activeKey,
   onChange,
   className,
+  onLayout,
 }: BottomNavProps<K>) {
   const insets = useSafeAreaInsets();
 
   return (
     <View
       accessibilityRole="tablist"
+      onLayout={onLayout}
       className={cn(
         'w-full flex-row items-center justify-between rounded-t-[24px] bg-surface-card px-xl pt-md shadow-nav',
         className,

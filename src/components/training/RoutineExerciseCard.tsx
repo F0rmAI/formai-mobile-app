@@ -8,6 +8,7 @@
 import { View } from 'react-native';
 import { Card, Icon, Text } from '@/components/ui';
 import type { ExercisePrescription } from '@/types/training';
+import { formatTargetLoad } from '@/utils/training-formatters';
 
 /** Props accepted by {@link RoutineExerciseCard}. */
 interface RoutineExerciseCardProps {
@@ -33,7 +34,7 @@ export function RoutineExerciseCard({
           [
             ['repeat', `${exercise.sets} series`],
             ['sell', `${exercise.reps} reps`],
-            ['open_in_full', `${exercise.targetLoadKg} kg`],
+            ['open_in_full', formatTargetLoad(exercise.targetLoadKg)],
             ['timer', `${exercise.restSeconds} s descanso`],
           ] as const
         ).map(([icon, label]) => (

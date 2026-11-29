@@ -10,6 +10,7 @@ import { View } from 'react-native';
 import { SetSummaryTile } from '@/components/progress';
 import { Card, Icon, IconButton, Text } from '@/components/ui';
 import type { RecordSetInput, WorkoutExercise } from '@/types/training';
+import { formatTargetLoad } from '@/utils/training-formatters';
 import { CorrectionSheet } from './CorrectionSheet';
 import { SetEditor } from './SetEditor';
 
@@ -61,7 +62,7 @@ export function WorkoutExerciseCard({
   const meta = [
     ['repeat', `${exercise.targetSets} series`],
     ['sell', `${exercise.targetReps} reps`],
-    ['open_in_full', `${exercise.targetLoadKg} kg`],
+    ['open_in_full', formatTargetLoad(exercise.targetLoadKg)],
     ...(restSeconds === undefined
       ? []
       : [['timer', `${restSeconds} s descanso`]]),
@@ -149,7 +150,9 @@ export function WorkoutExerciseCard({
                 {number}
               </Text>
               <Text variant="body-m" tone="secondary">
-                {`Pendiente · ${exercise.targetLoadKg} kg × ${exercise.targetReps} reps`}
+                {`Pendiente · ${formatTargetLoad(exercise.targetLoadKg)} × ${
+                  exercise.targetReps
+                } reps`}
               </Text>
             </View>
           );

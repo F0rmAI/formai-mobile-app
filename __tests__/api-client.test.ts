@@ -62,6 +62,34 @@ describe('apiClient', () => {
     expect(init?.headers).toMatchObject({ 'Content-Type': 'application/json' });
   });
 
+  it.each([401, 403])(
+    'replays multipart after %i with cookies and timezone but without JSON content type',
+    async status => {
+      const form = new FormData();
+      form.append('photo', {
+        uri: 'file:///machine.jpg',
+        name: 'machine.jpg',
+        type: 'image/jpeg',
+      });
+      fetchMock
+        .mockResolvedValueOnce(jsonResponse(undefined, status))
+        .mockResolvedValueOnce(jsonResponse({ id: 'user' }))
+        .mockResolvedValueOnce(jsonResponse({ id: 'a1' }, 201));
+      await expect(
+        apiClient.postForm('/recognition-attempts?reuseAuthorized=false', form),
+      ).resolves.toEqual({ id: 'a1' });
+      for (const index of [0, 2]) {
+        const init = fetchMock.mock.calls[index][1];
+        expect(init?.body).toBe(form);
+        expect(init?.credentials).toBe('include');
+        expect(init?.headers).toMatchObject({
+          'X-Client-Timezone': Intl.DateTimeFormat().resolvedOptions().timeZone,
+        });
+        expect(init?.headers).not.toHaveProperty('Content-Type');
+      }
+    },
+  );
+
   it('throws an ApiError with the status and body when the response is not successful', async () => {
     fetchMock.mockResolvedValue(jsonResponse({ message: 'Not found' }, 404));
 
