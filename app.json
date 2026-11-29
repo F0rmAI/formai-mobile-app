@@ -2,7 +2,7 @@
   "expo": {
     "name": "FormAI",
     "slug": "formai",
-    "version": "0.3.0",
+    "version": "0.3.1",
     "scheme": "formai",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
