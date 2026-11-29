@@ -28,3 +28,5 @@ export function useClients() {
 y consentimiento), `useForgotPassword.ts` (pide el enlace de recuperación), `useResetPassword.ts` (nueva contraseña con el token del enlace), `useMailApp.ts` (abre el correo del cliente: su app o la bandeja web), `useSignIn.ts` (formulario de inicio de sesión), `useClientProfile.ts` (nombre del cliente con sesión) y `useSignOut.ts` (cierre con confirmación) son los primeros ejemplos: la pantalla solo pinta lo que devuelven.
 
 `useTraining.ts` gestiona la sesión de hoy; `useActiveRoutine.ts` carga la rutina; `useWorkoutHistory.ts` maneja filtro y paginación; `useWorkoutSession.ts` carga detalles y resúmenes; `useProgressDashboard.ts` agrega stats, chips y gráficas del periodo; `useReminders.ts` guarda prefs locales y programa notificaciones on-device (sin endpoint de recordatorios).
+
+`useMachineRecognition` controla cámara/galería y feedback; `useMachineSelection` busca en el catálogo y guarda selección o corrección; `useMachineGuide` carga la guía y registra una vista por apertura.

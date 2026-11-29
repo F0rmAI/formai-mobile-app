@@ -8,7 +8,15 @@
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ScrollView, View } from 'react-native';
 import { ScreenContainer, TopBar } from '@/components/layout';
-import { Badge, Card, EmptyState, Icon, ListItem, Text } from '@/components/ui';
+import {
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Icon,
+  ListItem,
+  Text,
+} from '@/components/ui';
 import { useActiveRoutine } from '@/hooks/useActiveRoutine';
 import type { RootStackParamList } from '@/types/navigation';
 import { formatRoutineStartDate } from '@/utils/training-formatters';
@@ -33,6 +41,13 @@ export function RoutineScreen({
     <ScreenContainer>
       <TopBar title="Mi rutina" onBack={navigation.goBack} />
       <ScrollView contentContainerClassName="gap-xl p-xl">
+        <Button
+          label="Escanear máquina"
+          icon="qr_code_scanner"
+          variant="secondary"
+          fullWidth
+          onPress={() => navigation.navigate('Main', { screen: 'Scan' })}
+        />
         {isLoading ? (
           <EmptyState title="Cargando tu rutina" icon="hourglass_top" />
         ) : error ? (
@@ -65,7 +80,9 @@ export function RoutineScreen({
                   <Text
                     variant="body-m"
                     tone="secondary"
-                  >{`${routine.trainingDays.length} sesiones por semana`}</Text>
+                  >{`${routine.trainingDays.length} ${
+                    routine.trainingDays.length === 1 ? 'sesión' : 'sesiones'
+                  } por semana`}</Text>
                 </View>
                 <View className="flex-row items-center gap-xs">
                   <Icon

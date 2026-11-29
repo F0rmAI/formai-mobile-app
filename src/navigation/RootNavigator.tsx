@@ -15,6 +15,8 @@ import { PasswordResetSentScreen } from '@/screens/PasswordResetSentScreen';
 import { ResetPasswordScreen } from '@/screens/ResetPasswordScreen';
 import { SignInScreen } from '@/screens/SignInScreen';
 import { WelcomeScreen } from '@/screens/WelcomeScreen';
+import { MachineGuideScreen } from '@/screens/MachineGuideScreen';
+import { MachineSelectionScreen } from '@/screens/MachineSelectionScreen';
 import { RoutineScreen } from '@/screens/RoutineScreen';
 import { RoutineDayScreen } from '@/screens/RoutineDayScreen';
 import { WorkoutSummaryScreen } from '@/screens/WorkoutSummaryScreen';
@@ -40,6 +42,11 @@ export function RootNavigator() {
       {status === 'signedIn' ? (
         <>
           <Stack.Screen name="Main" component={MainTabs} />
+          <Stack.Screen
+            name="MachineSelection"
+            component={MachineSelectionScreen}
+          />
+          <Stack.Screen name="MachineGuide" component={MachineGuideScreen} />
           <Stack.Screen name="Routine" component={RoutineScreen} />
           <Stack.Screen name="RoutineDay" component={RoutineDayScreen} />
           <Stack.Screen

@@ -9,6 +9,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { Badge, Button, Icon, StepperField, Text } from '@/components/ui';
 import type { RecordSetInput, WorkoutExercise } from '@/types/training';
+import { formatTargetLoad } from '@/utils/training-formatters';
 
 /** Props accepted by the set editor. */
 interface SetEditorProps {
@@ -36,7 +37,7 @@ export function SetEditor({
   onSave,
 }: SetEditorProps) {
   const [load, setLoad] = useState(
-    String(initialLoad ?? exercise.targetLoadKg),
+    String(initialLoad ?? exercise.targetLoadKg ?? '').replace('.', ','),
   );
   const [reps, setReps] = useState(String(initialReps ?? exercise.targetReps));
   const [validation, setValidation] = useState<{
@@ -45,7 +46,9 @@ export function SetEditor({
   }>();
 
   useEffect(() => {
-    setLoad(String(initialLoad ?? exercise.targetLoadKg));
+    setLoad(
+      String(initialLoad ?? exercise.targetLoadKg ?? '').replace('.', ','),
+    );
     setReps(String(initialReps ?? exercise.targetReps));
     setValidation(undefined);
   }, [
@@ -94,9 +97,9 @@ export function SetEditor({
           value={load}
           suffix="kg"
           step={0.5}
-          hint={`${initialLoad === undefined ? 'Objetivo' : 'Antes'}: ${
-            initialLoad ?? exercise.targetLoadKg
-          } kg`}
+          hint={`${
+            initialLoad === undefined ? 'Objetivo' : 'Antes'
+          }: ${formatTargetLoad(initialLoad ?? exercise.targetLoadKg)}`}
           onChange={setLoad}
         />
         <StepperField

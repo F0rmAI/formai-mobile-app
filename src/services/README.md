@@ -12,7 +12,8 @@ llamadas HTTP a funciones tipadas que consumen los hooks.
 | `password-reset.service.ts` | Solicitud del enlace (`/password-reset-requests`) y canje de su token (`/password-resets`). |
 | `client-profile.service.ts` | Nombre y correo del cliente con sesión (`/client-profiles/me`). |
 | `account-activation.service.ts` | Verificación del código (`/activation-code-verifications`) y activación de la cuenta con el correo que elige el cliente (`/account-activations`). |
-| `api-client.ts` | Cliente `fetch` único (`apiClient.get/post/put/patch/delete`) con JSON, `ApiError` y refresh compartido de sesión. |
+| `api-client.ts` | Cliente `fetch` único (`apiClient.get/post/postForm/put/patch/delete`) con JSON, `ApiError` y refresh compartido de sesión. |
+| `machines.service.ts` | Catálogo publicado, reconocimiento multipart sin reutilización de fotos, feedback, guías y registro de vistas. |
 | `active-routine.service.ts` | Rutina vigente del cliente. |
 | `workout-session.service.ts` | Sesiones, historial, series, correcciones y finalización. |
 | `progress-chart.service.ts` | Evolución de carga y volumen del cliente (`/progress-charts/me`). |

@@ -33,7 +33,7 @@ type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
 
 /** Options accepted by every request. */
 interface RequestOptions {
-  /** Value serialized as the JSON body. */
+  /** JSON value or native multipart body. */
   body?: unknown;
   /** Headers added to the default ones. */
   headers?: Record<string, string>;
@@ -95,17 +95,23 @@ async function send<T>(
   { body, headers, signal }: RequestOptions = {},
 ): Promise<T> {
   const timeZone = deviceTimeZone();
+  const multipart = body instanceof FormData;
   const response = await fetch(`${API_URL}${path}`, {
     method,
     signal,
     credentials: 'include',
     headers: {
       Accept: 'application/json',
-      ...(body !== undefined && { 'Content-Type': 'application/json' }),
+      ...(body !== undefined &&
+        !multipart && { 'Content-Type': 'application/json' }),
       ...headers,
       ...(timeZone && { 'X-Client-Timezone': timeZone }),
     },
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    body: multipart
+      ? body
+      : body !== undefined
+      ? JSON.stringify(body)
+      : undefined,
   });
   let data: unknown;
   if (response.headers.get('content-type')?.includes('json')) {
@@ -175,6 +181,13 @@ export const apiClient = {
    */
   post: <T>(path: string, body?: unknown, options?: RequestOptions) =>
     request<T>('POST', path, { ...options, body }),
+
+  /** Sends native multipart data; fetch supplies the boundary, with the usual session retry. */
+  postForm: <T>(
+    path: string,
+    body: FormData,
+    options?: Omit<RequestOptions, 'body' | 'headers'>,
+  ) => request<T>('POST', path, { ...options, body }),
 
   /**
    * Sends a `PUT` request.
