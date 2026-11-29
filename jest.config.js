@@ -1,12 +1,11 @@
 module.exports = {
-  preset: '@react-native/jest-preset',
+  preset: 'jest-expo/ios',
   setupFiles: ['<rootDir>/jest/setup.js'],
-  // React Navigation se publica como ESM: Babel también debe transformarlo.
+  // Expo, React Native and React Navigation ship untranspiled code: Babel must transform them.
   transformIgnorePatterns: [
-    'node_modules/(?!((jest-)?react-native|@react-native(-community)?|@react-navigation)/)',
+    'node_modules/(?!((jest-)?react-native|@react-native(-community)?)|expo(nent)?|@expo(nent)?/.*|@react-navigation/.*|uniwind)',
   ],
   moduleNameMapper: {
-    '^@env$': '<rootDir>/jest/env-mock.js',
     // Metro compiles global.css through the styling binding; in Jest an empty module is enough.
     '\\.css$': '<rootDir>/jest/style-mock.js',
   },

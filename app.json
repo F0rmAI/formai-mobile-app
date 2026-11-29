@@ -1,4 +1,44 @@
 {
-  "name": "FormAI",
-  "displayName": "FormAI"
+  "expo": {
+    "name": "FormAI",
+    "slug": "formai",
+    "version": "0.3.0",
+    "scheme": "formai",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "app.formai.mobile",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "app.formai.mobile"
+    },
+    "plugins": [
+      [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/PlusJakartaSans-Regular.ttf",
+            "./assets/fonts/PlusJakartaSans-SemiBold.ttf",
+            "./assets/fonts/PlusJakartaSans-Bold.ttf",
+            "./assets/fonts/PlusJakartaSans-ExtraBold.ttf",
+            "./assets/fonts/MaterialSymbolsRounded-Regular.ttf"
+          ]
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Usamos tu cámara para identificar la máquina y mostrarte su guía de uso.",
+          "photosPermission": "Elige una foto de tu biblioteca para identificar la máquina y ver su guía.",
+          "microphonePermission": false
+        }
+      ],
+      "expo-notifications",
+      "expo-video",
+      "expo-status-bar",
+      "@react-native-community/datetimepicker",
+      "expo-asset"
+    ]
+  }
 }

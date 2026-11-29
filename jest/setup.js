@@ -10,13 +10,11 @@ jest.mock('@react-native-async-storage/async-storage', () => {
   return {
     __esModule: true,
     default: {
-      getItem: jest.fn(async (key) =>
-        store.has(key) ? store.get(key) : null,
-      ),
+      getItem: jest.fn(async key => (store.has(key) ? store.get(key) : null)),
       setItem: jest.fn(async (key, value) => {
         store.set(key, value);
       }),
-      removeItem: jest.fn(async (key) => {
+      removeItem: jest.fn(async key => {
         store.delete(key);
       }),
       clear: jest.fn(async () => {
@@ -26,28 +24,17 @@ jest.mock('@react-native-async-storage/async-storage', () => {
   };
 });
 
-jest.mock('@notifee/react-native', () => ({
-  __esModule: true,
-  default: {
-    requestPermission: jest.fn(async () => ({ authorizationStatus: 1 })),
-    createChannel: jest.fn(async () => 'workout_reminders'),
-    createTriggerNotification: jest.fn(async () => 'id'),
-    displayNotification: jest.fn(async () => 'id'),
-    cancelAllNotifications: jest.fn(async () => undefined),
-    cancelNotification: jest.fn(async () => undefined),
-    getTriggerNotificationIds: jest.fn(async () => []),
-  },
+jest.mock('expo-notifications', () => ({
+  setNotificationHandler: jest.fn(),
+  setNotificationChannelAsync: jest.fn(async () => null),
+  getPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  requestPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  scheduleNotificationAsync: jest.fn(async () => 'id'),
+  getAllScheduledNotificationsAsync: jest.fn(async () => []),
+  cancelScheduledNotificationAsync: jest.fn(async () => undefined),
   AndroidImportance: { DEFAULT: 3, HIGH: 4 },
-  AuthorizationStatus: { AUTHORIZED: 1, DENIED: 0, PROVISIONAL: 2 },
-  TriggerType: { TIMESTAMP: 0 },
-  RepeatFrequency: { NONE: -1, HOURLY: 0, DAILY: 1, WEEKLY: 2 },
-  AlarmType: {
-    SET: 0,
-    SET_AND_ALLOW_WHILE_IDLE: 1,
-    SET_EXACT: 2,
-    SET_EXACT_AND_ALLOW_WHILE_IDLE: 3,
-    SET_ALARM_CLOCK: 4,
-  },
+  IosAuthorizationStatus: { NOT_DETERMINED: 0, DENIED: 1, AUTHORIZED: 2, PROVISIONAL: 3 },
+  SchedulableTriggerInputTypes: { DATE: 'date' },
 }));
 
 jest.mock('@react-native-community/datetimepicker', () => {
@@ -55,7 +42,74 @@ jest.mock('@react-native-community/datetimepicker', () => {
   const { View } = require('react-native');
   return {
     __esModule: true,
-    default: (props) => React.createElement(View, { testID: 'datetime-picker', ...props }),
+    default: props =>
+      React.createElement(View, { testID: 'datetime-picker', ...props }),
     DateTimePickerAndroid: { open: jest.fn(), dismiss: jest.fn() },
   };
 });
+
+jest.mock('expo-image-picker', () => ({
+  requestCameraPermissionsAsync: jest.fn(async () => ({ granted: true })),
+  launchCameraAsync: jest.fn(async () => ({ canceled: true, assets: null })),
+  launchImageLibraryAsync: jest.fn(async () => ({ canceled: true, assets: null })),
+  CameraType: { back: 'back', front: 'front' },
+}));
+
+jest.mock('expo-image-manipulator', () => ({
+  ImageManipulator: {
+    manipulate: jest.fn(uri => {
+      const context = {
+        resize: jest.fn(() => context),
+        renderAsync: jest.fn(async () => ({
+          saveAsync: jest.fn(async () => ({
+            uri: uri.replace(/\.[a-z]+$/i, '.jpg'),
+            width: 1600,
+            height: 1200,
+          })),
+        })),
+      };
+      return context;
+    }),
+  },
+  SaveFormat: { JPEG: 'jpeg', PNG: 'png' },
+}));
+
+jest.mock('expo-video', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const listeners = {};
+  const player = {
+    status: 'readyToPlay',
+    loop: false,
+    play: jest.fn(),
+    pause: jest.fn(),
+    replace: jest.fn(),
+    addListener: jest.fn((event, listener) => {
+      listeners[event] = listener;
+      return { remove: jest.fn() };
+    }),
+    // Test helper: delivers a player event to the subscribed component.
+    emit: (event, payload) => listeners[event]?.(payload),
+  };
+  return {
+    useVideoPlayer: jest.fn((source, setup) => {
+      if (setup) setup(player);
+      return player;
+    }),
+    VideoView: props => React.createElement(View, { testID: 'guide-video', ...props }),
+  };
+});
+
+jest.mock('expo-linking', () => ({
+  createURL: jest.fn(path => `exp://127.0.0.1:8081/--${path}`),
+}));
+
+jest.mock('expo-file-system', () => ({
+  File: class File {
+    constructor(uri) {
+      this.uri = uri;
+      this.name = uri.split('/').pop();
+      this.type = uri.endsWith('.jpg') ? 'image/jpeg' : '';
+    }
+  },
+}));
