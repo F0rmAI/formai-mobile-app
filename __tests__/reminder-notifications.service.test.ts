@@ -5,14 +5,11 @@
  * @packageDocumentation
  */
 
-import notifee, {
-  AuthorizationStatus,
-  TriggerType,
-} from '@notifee/react-native';
+import * as Notifications from 'expo-notifications';
 import { reminderNotificationsService } from '@/services/reminder-notifications.service';
 import type { ActiveRoutine } from '@/types/training';
 
-const device = jest.mocked(notifee);
+const device = jest.mocked(Notifications);
 const routine: ActiveRoutine = {
   routineId: 'r1',
   routineName: 'Fuerza',
@@ -23,42 +20,37 @@ const routine: ActiveRoutine = {
   todayWorkoutSessionId: 's1',
   sessions: [{ order: 1, label: 'Piernas', exercises: [] }],
 };
+type Permission = Awaited<ReturnType<typeof Notifications.getPermissionsAsync>>;
+type Scheduled = Awaited<ReturnType<typeof Notifications.getAllScheduledNotificationsAsync>>;
 
 beforeEach(() => {
   jest.useFakeTimers();
   jest.setSystemTime(new Date(2026, 9, 5, 6, 0));
   jest.clearAllMocks();
-  device.getTriggerNotificationIds.mockResolvedValue([]);
-  device.requestPermission.mockResolvedValue({
-    authorizationStatus: AuthorizationStatus.AUTHORIZED,
-  } as Awaited<ReturnType<typeof notifee.requestPermission>>);
+  device.getAllScheduledNotificationsAsync.mockResolvedValue([]);
+  device.getPermissionsAsync.mockResolvedValue({ granted: false } as Permission);
+  device.requestPermissionsAsync.mockResolvedValue({ granted: true } as Permission);
 });
 
 afterEach(() => jest.useRealTimers());
 
 test('asks for permission and rejects denied access', async () => {
   expect(reminderNotificationsService.isAvailable()).toBe(true);
-  await expect(reminderNotificationsService.requestPermission()).resolves.toBe(
-    true,
-  );
-  device.requestPermission.mockResolvedValueOnce({
-    authorizationStatus: AuthorizationStatus.DENIED,
-  } as Awaited<ReturnType<typeof notifee.requestPermission>>);
-  await expect(reminderNotificationsService.requestPermission()).resolves.toBe(
-    false,
-  );
+  await expect(reminderNotificationsService.requestPermission()).resolves.toBe(true);
+  device.requestPermissionsAsync.mockResolvedValueOnce({ granted: false } as Permission);
+  await expect(reminderNotificationsService.requestPermission()).resolves.toBe(false);
 });
 
 test('cancels only FormAI reminders', async () => {
-  device.getTriggerNotificationIds.mockResolvedValueOnce([
-    'formai-reminder-1',
-    'another-app-1',
-  ]);
+  device.getAllScheduledNotificationsAsync.mockResolvedValueOnce([
+    { identifier: 'formai-reminder-1' },
+    { identifier: 'another-app-1' },
+  ] as Scheduled);
 
   await reminderNotificationsService.cancelAll();
 
-  expect(device.cancelNotification).toHaveBeenCalledTimes(1);
-  expect(device.cancelNotification).toHaveBeenCalledWith('formai-reminder-1');
+  expect(device.cancelScheduledNotificationAsync).toHaveBeenCalledTimes(1);
+  expect(device.cancelScheduledNotificationAsync).toHaveBeenCalledWith('formai-reminder-1');
 });
 
 test('schedules future training days and skips a completed session today', async () => {
@@ -68,19 +60,13 @@ test('schedules future training days and skips a completed session today', async
     todayStatus: 'COMPLETED',
   });
 
-  expect(device.createChannel).toHaveBeenCalledWith(
-    expect.objectContaining({ id: 'workout_reminders' }),
-  );
-  expect(device.createTriggerNotification).toHaveBeenCalledTimes(1);
-  expect(device.createTriggerNotification).toHaveBeenCalledWith(
-    expect.objectContaining({ title: 'Hoy toca Piernas' }),
-    expect.objectContaining({ type: TriggerType.TIMESTAMP }),
-  );
-  const trigger = device.createTriggerNotification.mock.calls[0][1];
-  if (trigger.type !== TriggerType.TIMESTAMP) {
-    throw new Error('Expected a timestamp trigger');
-  }
-  expect(new Date(trigger.timestamp).getDate()).toBe(12);
+  expect(device.scheduleNotificationAsync).toHaveBeenCalledTimes(1);
+  const request = device.scheduleNotificationAsync.mock.calls[0][0];
+  expect(request.content.title).toBe('Hoy toca Piernas');
+  expect(request.identifier).toMatch(/^formai-reminder-/);
+  const trigger = request.trigger as { type: string; date: Date };
+  expect(trigger.type).toBe('date');
+  expect(trigger.date.getDate()).toBe(12);
 });
 
 test('does not schedule when reminders are disabled', async () => {
@@ -89,19 +75,17 @@ test('does not schedule when reminders are disabled', async () => {
     routine,
   });
 
-  expect(device.createTriggerNotification).not.toHaveBeenCalled();
+  expect(device.scheduleNotificationAsync).not.toHaveBeenCalled();
 });
 
-test('displays a sample through the reminder channel', async () => {
+test('displays a sample immediately', async () => {
   await reminderNotificationsService.displaySample({
     title: 'Hoy toca Piernas',
     body: 'Tienes una sesión pendiente.',
   });
 
-  expect(device.displayNotification).toHaveBeenCalledWith(
-    expect.objectContaining({
-      title: 'Hoy toca Piernas',
-      android: expect.objectContaining({ channelId: 'workout_reminders' }),
-    }),
-  );
+  expect(device.scheduleNotificationAsync).toHaveBeenCalledWith({
+    content: { title: 'Hoy toca Piernas', body: 'Tienes una sesión pendiente.' },
+    trigger: null,
+  });
 });
