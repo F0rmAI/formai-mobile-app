@@ -12,6 +12,7 @@ del design system.
 | `client-profile.ts` | Datos propios del cliente con sesión (nombre y correo). |
 | `account-activation.ts` | Datos de la verificación del código y de la activación de cuenta. |
 | `navigation.ts` | Parámetros de las rutas de React Navigation (`RootStackParamList`, `MainTabParamList`). |
+| `machine.ts` | DTO de catálogo, reconocimiento, guía publicada y foto JPEG temporal. |
 | `training.ts` | DTO de rutina vigente y sesiones, estados del backend y tipos de registro. |
 | `reminders.ts` | Prefs locales de recordatorio y copy del preview. |
 | `assets.d.ts` | Tipos para importar `*.css` y `*.png`. |

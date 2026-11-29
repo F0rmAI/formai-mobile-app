@@ -10,15 +10,13 @@ import { activeRoutineService } from '@/services/active-routine.service';
 
 jest.mock('@/services/api-client', () => {
   const actual = jest.requireActual('@/services/api-client');
-  return { ...actual, apiClient: { get: jest.fn(), post: jest.fn() } };
+  return { ...actual, apiClient: { get: jest.fn() } };
 });
 
 const get = apiClient.get as jest.Mock;
-const post = apiClient.post as jest.Mock;
 
 beforeEach(() => {
   get.mockReset();
-  post.mockReset();
 });
 
 test('returns null for an unassigned routine', async () => {
@@ -41,3 +39,22 @@ test('preserves a rest day with nullable today fields', async () => {
     routine,
   );
 });
+
+test.each([null, 0, 12.5])(
+  'preserves target load %s, trainer note and routine rest returned by the API',
+  async targetLoadKg => {
+    const routine = {
+      trainerNote: 'Cuida la rodilla',
+      sessions: [
+        {
+          order: 1,
+          exercises: [{ exerciseId: 'e1', targetLoadKg, restSeconds: 0 }],
+        },
+      ],
+    };
+    get.mockResolvedValue(routine);
+    await expect(activeRoutineService.getActiveRoutine()).resolves.toEqual(
+      routine,
+    );
+  },
+);

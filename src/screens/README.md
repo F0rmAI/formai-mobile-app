@@ -33,7 +33,7 @@ Backend/API
 - `WelcomeScreen` y `SignInScreen` son el acceso a la app.
 - `ActivationCodeScreen` y `ActivationPasswordScreen` son los dos pasos de la activación de cuenta.
 - `ForgotPasswordScreen`, `PasswordResetSentScreen` y `ResetPasswordScreen` son la recuperación de contraseña: pedir el enlace, la confirmación del envío y la nueva contraseña (o el aviso de enlace vencido) al abrir el enlace del correo.
-- `TodayScreen`, `ProgressScreen` y `ProfileScreen` son las pestañas principales; `ProgressScreen` es el dashboard de progreso.
+- `TodayScreen`, `ScanScreen`, `ProgressScreen` y `ProfileScreen` son las pestañas principales; `ProgressScreen` es el dashboard de progreso.
 - `WorkoutHistoryScreen` es el historial filtrable; `RoutineScreen`, `RoutineDayScreen`, `WorkoutSummaryScreen` y `WorkoutDetailScreen` completan el stack autenticado.
 - `RemindersScreen` configura recordatorios locales (toggle, hora y ejemplo de aviso).
 
@@ -46,3 +46,5 @@ export function ClientsScreen() {
   return isLoading ? <EmptyState title="Cargando…" /> : <ClientList clients={clients} />;
 }
 ```
+
+`ScanScreen` presenta captura y resultados; `MachineSelectionScreen` permite seleccionar o corregir y `MachineGuideScreen` muestra la guía publicada y la prescripción de hoy.

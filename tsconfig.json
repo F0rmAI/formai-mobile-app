@@ -1,10 +1,28 @@
 {
-  "extends": "@react-native/typescript-config",
+  "extends": "expo/tsconfig.base",
   "compilerOptions": {
     "paths": {
-      "@/*": ["./src/*"]
-    }
+      "@/*": [
+        "./src/*"
+      ]
+    },
+    "strict": true,
+    "lib": [
+      "ESNext"
+    ],
+    "types": [
+      "jest",
+      "node"
+    ]
   },
-  "include": ["src", "__tests__", "jest", "index.js", "*.config.js"],
-  "exclude": ["ios", "android", "**/build", "**/node_modules", "**/Pods"]
+  "include": [
+    "src",
+    "__tests__",
+    "jest",
+    "index.js",
+    "*.config.js"
+  ],
+  "exclude": [
+    "**/node_modules"
+  ]
 }

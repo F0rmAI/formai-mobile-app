@@ -5,7 +5,8 @@
  * @packageDocumentation
  */
 
-import type { ReactNode } from 'react';
+import { BottomTabBarHeightContext } from '@react-navigation/bottom-tabs';
+import { useContext, type ReactNode } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/ui';
@@ -53,6 +54,7 @@ export function TabScreenLayout({
   className,
 }: TabScreenLayoutProps) {
   const insets = useSafeAreaInsets();
+  const bottomNavHeight = useContext(BottomTabBarHeightContext) ?? 0;
 
   return (
     <View
@@ -61,7 +63,10 @@ export function TabScreenLayout({
     >
       <AppHeader subtitle={headerSubtitle} user={user} />
       <ScrollView
-        contentContainerClassName="gap-xl px-xl pt-xl pb-page-bottom"
+        contentContainerClassName="gap-xl px-xl pt-xl"
+        contentContainerStyle={{
+          paddingBottom: bottomNavHeight + insets.bottom,
+        }}
         refreshControl={
           onRefresh ? (
             <RefreshControl
@@ -73,18 +78,21 @@ export function TabScreenLayout({
           ) : undefined
         }
       >
-        <View className="gap-xs">
-          <Text variant="display" accessibilityRole="header">
-            {title}
-          </Text>
-          {subtitle && (
-            <Text variant="body-l" tone="secondary">
-              {subtitle}
-            </Text>
-          )}
-        </View>
+        {(title || subtitle) && (
+          <View className="gap-xs">
+            {title ? (
+              <Text variant="display" accessibilityRole="header">
+                {title}
+              </Text>
+            ) : null}
+            {subtitle && (
+              <Text variant="body-l" tone="secondary">
+                {subtitle}
+              </Text>
+            )}
+          </View>
+        )}
         {children}
-        <View style={{ height: insets.bottom }} />
       </ScrollView>
     </View>
   );

@@ -85,9 +85,9 @@ test('submits a decimal load as a number', async () => {
       />,
     );
   });
-  const loadInput = renderer.root.findAllByType(TextInput).find(
-    input => input.props.accessibilityLabel === 'Carga',
-  );
+  const loadInput = renderer.root
+    .findAllByType(TextInput)
+    .find(input => input.props.accessibilityLabel === 'Carga');
   await ReactTestRenderer.act(async () => {
     loadInput?.props.onChangeText('22,5');
   });
@@ -105,4 +105,82 @@ test('submits a decimal load as a number', async () => {
     loadKg: 22.5,
     reps: 16,
   });
+});
+
+test('requires an actual load for a free prescription and accepts zero', async () => {
+  const onSave = jest.fn().mockResolvedValue(true);
+  await ReactTestRenderer.act(async () => {
+    renderer = ReactTestRenderer.create(
+      <SetEditor
+        exercise={{ ...exercise, targetLoadKg: null }}
+        setNumber={1}
+        saving={false}
+        onSave={onSave}
+      />,
+    );
+  });
+  const save = () =>
+    renderer.root
+      .find(
+        node =>
+          node.props.accessibilityLabel === 'Registrar serie 1' &&
+          typeof node.props.onPress === 'function',
+      )
+      .props.onPress();
+  await ReactTestRenderer.act(async () => save());
+  expect(onSave).not.toHaveBeenCalled();
+  expect(JSON.stringify(renderer.toJSON())).toContain(
+    'Ingresa un peso válido.',
+  );
+  await ReactTestRenderer.act(async () => {
+    renderer.root.findAllByType(TextInput)[0].props.onChangeText('0');
+  });
+  await ReactTestRenderer.act(async () => save());
+  expect(onSave).toHaveBeenCalledWith({
+    exerciseId: 'e1',
+    setNumber: 1,
+    loadKg: 0,
+    reps: 16,
+  });
+});
+
+test('clears a removed target and preserves the recorded load when correcting a free prescription', async () => {
+  const onSave = jest.fn().mockResolvedValue(true);
+  const editor = (targetLoadKg: number | null, initialLoad?: number) => (
+    <SetEditor
+      exercise={{ ...exercise, targetLoadKg }}
+      setNumber={1}
+      saving={false}
+      initialLoad={initialLoad}
+      onSave={onSave}
+    />
+  );
+  const load = () => renderer.root.findAllByType(TextInput)[0].props.value;
+  await ReactTestRenderer.act(async () => {
+    renderer = ReactTestRenderer.create(editor(22.5));
+  });
+  expect(load()).toBe('22,5');
+  await ReactTestRenderer.act(async () => renderer.update(editor(null)));
+  expect(load()).toBe('');
+  await ReactTestRenderer.act(async () => renderer.update(editor(null, 12.5)));
+  expect(load()).toBe('12,5');
+  expect(JSON.stringify(renderer.toJSON())).toContain('Antes: 12,5 kg');
+  await ReactTestRenderer.act(async () => {
+    renderer.root
+      .find(
+        node =>
+          node.props.accessibilityLabel === 'Guardar corrección' &&
+          typeof node.props.onPress === 'function',
+      )
+      .props.onPress();
+  });
+  expect(onSave).toHaveBeenLastCalledWith({
+    exerciseId: 'e1',
+    setNumber: 1,
+    loadKg: 12.5,
+    reps: 16,
+  });
+  await ReactTestRenderer.act(async () => renderer.update(editor(null, 0)));
+  expect(load()).toBe('0');
+  expect(JSON.stringify(renderer.toJSON())).toContain('Antes: 0 kg');
 });

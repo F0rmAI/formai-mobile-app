@@ -106,6 +106,13 @@ export function TodayScreen({
         refreshing={refreshing}
         onRefresh={refresh}
       >
+        <Button
+          label="Escanear máquina"
+          icon="qr_code_scanner"
+          variant="secondary"
+          fullWidth
+          onPress={() => navigation.navigate('Scan')}
+        />
         {refreshError && <Toast message={refreshError} tone="error" />}
         {isLoading ? (
           <EmptyState icon="hourglass_top" title="Cargando tu entrenamiento" />

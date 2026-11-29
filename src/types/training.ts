@@ -20,9 +20,14 @@ export type TrainingDay =
 export interface ExercisePrescription {
   /** Exercise identifier. */ exerciseId: string;
   /** Exercise name. */ exerciseName: string;
+  /** Linked published machine, absent in legacy responses. */ machineId?:
+    | string
+    | null;
   /** Prescribed set count. */ sets: number;
   /** Prescribed repetitions. */ reps: number;
-  /** Prescribed load in kilograms. */ targetLoadKg: number;
+  /** Assigned load in kilograms, or null for free load. */ targetLoadKg:
+    | number
+    | null;
   /** Rest between sets in seconds. */ restSeconds: number;
 }
 /** Ordered routine session. */
@@ -48,6 +53,9 @@ export interface ActiveRoutine {
   /** Today's workout identifier, null on a rest day. */ todayWorkoutSessionId:
     | string
     | null;
+  /** Trainer note for this assignment; absent in legacy responses. */ trainerNote?:
+    | string
+    | null;
   /** Ordered sessions. */ sessions: RoutineDay[];
 }
 /** Recorded set. */
@@ -61,9 +69,14 @@ export interface WorkoutSet {
 export interface WorkoutExercise {
   /** Exercise identifier. */ exerciseId: string;
   /** Exercise name. */ exerciseName: string;
+  /** Linked published machine, absent in legacy responses. */ machineId?:
+    | string
+    | null;
   /** Prescribed set count. */ targetSets: number;
   /** Prescribed repetitions. */ targetReps: number;
-  /** Prescribed load. */ targetLoadKg: number;
+  /** Assigned load in kilograms, or null for free load. */ targetLoadKg:
+    | number
+    | null;
   /** Recorded sets. */ sets: WorkoutSet[];
 }
 /** Workout session resource. */

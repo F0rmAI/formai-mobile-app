@@ -31,6 +31,10 @@ export type RootStackParamList = {
   /** `token`: supplied by the password-reset link. */
   ResetPassword: { token?: string } | undefined;
   Main: NavigatorScreenParams<MainTabParamList> | undefined;
+  /** Manual selection or correction of a recognition attempt. */
+  MachineSelection: { attemptId?: string } | undefined;
+  /** Published guide and optional saved-correction notice. */
+  MachineGuide: { machineId: string; corrected?: boolean };
   Routine: undefined;
   RoutineDay: { order: number };
   WorkoutSummary: { sessionId: string };
@@ -42,6 +46,7 @@ export type RootStackParamList = {
 /** Main client tabs. */
 export type MainTabParamList = {
   Today: undefined;
+  Scan: undefined;
   Progress: undefined;
   Profile: undefined;
 };

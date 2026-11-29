@@ -5,30 +5,38 @@
  * @packageDocumentation
  */
 
-import { API_URL as envApiUrl } from '@env';
+import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
-// On the Android emulator, `10.0.2.2` points to the localhost of the host machine.
-const DEV_API_URL = Platform.select({
-  android: 'http://10.0.2.2:8080/api/v1',
-  default: 'http://localhost:8080/api/v1',
-});
+/**
+ * Builds the development API URL from the machine that serves the bundle.
+ *
+ * @remarks
+ * In Expo Go the phone loads the bundle from Metro on the developer's Mac, so the Metro host is the
+ * LAN address where the API also listens. Simulators fall back to their own host aliases.
+ */
+function devApiUrl(): string {
+  const host = Constants.expoConfig?.hostUri?.split(':')[0];
+  if (host) return `http://${host}:8080/api/v1`;
+  return Platform.OS === 'android' ? 'http://10.0.2.2:8080/api/v1' : 'http://localhost:8080/api/v1';
+}
 
-const configuredApiUrl = envApiUrl?.trim().replace(/\/+$/, '');
+const configuredApiUrl = process.env.EXPO_PUBLIC_API_URL?.trim().replace(/\/+$/, '');
 
 if (!__DEV__ && !configuredApiUrl) {
-  throw new Error('API_URL is required for release builds.');
+  throw new Error('EXPO_PUBLIC_API_URL is required for release builds.');
 }
 
 /**
  * Base URL of the backend, without a trailing slash.
  */
-export const API_URL =
-  configuredApiUrl || DEV_API_URL;
+export const API_URL = configuredApiUrl || devApiUrl();
 
 /**
  * URL prefixes accepted for app deep links.
- * The backend password-reset URL targets the production HTTPS route.
- * The custom scheme opens the app during local development.
+ *
+ * @remarks
+ * The backend password-reset URL targets the production HTTPS route. The custom scheme opens a
+ * native build; navigation adds the `exp://` URL that Expo Go uses.
  */
 export const APP_LINK_PREFIXES = ['formai://', 'https://formai.app'];
