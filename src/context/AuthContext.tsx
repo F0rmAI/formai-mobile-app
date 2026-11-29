@@ -17,6 +17,7 @@ import {
 import { authService } from '@/services/auth.service';
 import { setUnauthorizedHandler } from '@/services/api-client';
 import { clientProfileService } from '@/services/client-profile.service';
+import { pushRegistrationService } from '@/services/push-registration.service';
 import type { AuthenticatedUser, SignInInput } from '@/types/auth';
 import type { ClientProfile } from '@/types/client-profile';
 
@@ -107,8 +108,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('signedIn');
   }, []);
 
+  // Push reminders follow the signed-in client; registration never blocks the session.
+  useEffect(() => {
+    if (status === 'signedIn') {
+      pushRegistrationService.register().catch(() => undefined);
+    }
+  }, [status]);
+
   // Only the backend can clear the cookies; keep local state if sign-out fails.
   const signOut = useCallback(async () => {
+    await pushRegistrationService.unregister();
     await authService.signOut();
     setSignOutReason(undefined);
     setUser(undefined);
