@@ -39,6 +39,12 @@
       "expo-status-bar",
       "@react-native-community/datetimepicker",
       "expo-asset"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "79be1b2f-d937-4ddf-9a8a-ab54cdb52971"
+      }
+    },
+    "owner": "gonzaloqu3dena"
   }
 }
