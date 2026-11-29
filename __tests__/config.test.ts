@@ -10,13 +10,14 @@ import { Platform } from 'react-native';
 /** Loads the configuration with a fresh mocked build-time URL. */
 function apiUrlWith(value: string | undefined) {
   jest.resetModules();
-  jest.doMock('@env', () => ({ API_URL: value }));
+  if (value === undefined) delete process.env.EXPO_PUBLIC_API_URL;
+  else process.env.EXPO_PUBLIC_API_URL = value;
   return (require('@/services/config') as typeof import('@/services/config'))
     .API_URL;
 }
 
 afterEach(() => {
-  jest.dontMock('@env');
+  delete process.env.EXPO_PUBLIC_API_URL;
   jest.resetModules();
 });
 
@@ -48,7 +49,7 @@ test('requires a configured URL in release builds', () => {
   try {
     buildGlobals.__DEV__ = false;
     expect(() => apiUrlWith(undefined)).toThrow(
-      'API_URL is required for release builds.',
+      'EXPO_PUBLIC_API_URL is required for release builds.',
     );
   } finally {
     buildGlobals.__DEV__ = previousDev;

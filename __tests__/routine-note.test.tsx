@@ -34,6 +34,7 @@ test.each([null, undefined, '', '   '])(
   async trainerNote => {
     jest.mocked(useActiveRoutine).mockReturnValue({
       routine: { ...routine, trainerNote },
+      error: undefined,
       isLoading: false,
       refreshing: false,
       retry: jest.fn(),
@@ -57,6 +58,7 @@ test('shows the complete multiline assignment note', async () => {
   const trainerNote = 'Controla el movimiento.\nRespira en cada repetición.';
   jest.mocked(useActiveRoutine).mockReturnValue({
     routine: { ...routine, trainerNote },
+    error: undefined,
     isLoading: false,
     refreshing: false,
     retry: jest.fn(),

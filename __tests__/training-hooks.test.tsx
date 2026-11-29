@@ -96,6 +96,35 @@ test('handles a rest day without requesting a workout session', async () => {
   expect(service.getWorkoutSession).not.toHaveBeenCalled();
 });
 
+test('preserves a free prescription and records the client load independently', async () => {
+  const freeSession: WorkoutSession = {
+    ...session,
+    exercises: [{ ...session.exercises[0], targetLoadKg: null }],
+  };
+  const actualSet = { ...input, loadKg: 12.5 };
+  service.getActiveRoutine.mockResolvedValue(routine);
+  service.getWorkoutSession.mockResolvedValue(freeSession);
+  service.recordSet.mockResolvedValue({
+    ...freeSession,
+    exercises: [
+      {
+        ...freeSession.exercises[0],
+        sets: [{ ...actualSet, recordedAt: '2026-11-03T10:00:00Z' }],
+      },
+    ],
+  });
+  await ReactTestRenderer.act(async () => {
+    renderer = ReactTestRenderer.create(<TrainingHarness />);
+  });
+  expect(training.session?.exercises[0].targetLoadKg).toBeNull();
+  await ReactTestRenderer.act(async () => {
+    expect(await training.recordSet(actualSet)).toBe(true);
+  });
+  expect(service.recordSet).toHaveBeenCalledWith('s1', actualSet);
+  expect(training.session?.exercises[0].targetLoadKg).toBeNull();
+  expect(training.session?.exercises[0].sets[0].loadKg).toBe(12.5);
+});
+
 test('handles a 404 routine result as no assigned routine', async () => {
   service.getActiveRoutine.mockResolvedValue(null);
   await ReactTestRenderer.act(async () => {
@@ -110,7 +139,11 @@ test('refreshes a reassigned routine without blanking the current workout', asyn
   await ReactTestRenderer.act(async () => {
     renderer = ReactTestRenderer.create(<TrainingHarness />);
   });
-  const reassigned = { ...routine, routineId: 'r2', todayWorkoutSessionId: 's2' };
+  const reassigned = {
+    ...routine,
+    routineId: 'r2',
+    todayWorkoutSessionId: 's2',
+  };
   const newSession = { ...session, id: 's2' };
   let resolveRoutine!: (value: ActiveRoutine | null) => void;
   service.getActiveRoutine.mockReturnValueOnce(
