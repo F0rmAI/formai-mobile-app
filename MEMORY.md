@@ -7,12 +7,12 @@ Inter-session project memory. Keep this file concise (about 50 lines); never sto
 - `ios/`, `android/`, Gemfile, vendor and react-native.config.js removed; native folders come from `npx expo prebuild` and are gitignored. Expo config and plugins live in `app.json`.
 - Verified in Expo Go (iOS 27 simulator, iPhone 18 Pro) against the local API: client sign-in; Scan with a gallery photo recognized as "Prensa de pierna 45°" at 97 %; guide opens and the MP4 animation plays.
 - 253 tests in 32 suites; `npm run typecheck`, `npm run lint`, `npm test` and `npm run doctor` (20/20) pass. CI (`.github/workflows/ci.yml`, Node 22) runs npm ci, lint, typecheck and test.
-- Branch `feature/machine-catalog-and-recognition`, uncommitted local changes; no commit, push or tag. Release waits for the owner.
+- Released v0.3.0 (Expo SDK 58) and v0.3.1 (push reminders) on 2026-11-29; work branches come from `develop`.
 - Android has not been verified since the migration (no record).
 
 ## Decisions
 - Expo managed workflow: `npx expo start` with Expo Go for quick checks; `npm run ios` / `npm run android` (expo run:*) for dev builds.
-- Notifications: expo-notifications, local reminders only (no remote push). Reminder preferences are local AsyncStorage; no backend reminder endpoint exists.
+- Notifications: push reminders from the API (push-registration.service registers the Expo token on sign-in, unregisters on sign-out; EAS projectId 79be1b2f-… in app.json, owner gonzaloqu3dena) plus local reminders. Push verified on iPhone with Expo Go; Android Expo Go has no remote push (needs a dev build).
 - Photos: expo-image-picker + expo-image-manipulator re-encode every photo to JPEG up to 1600 px, because iPhone produces HEIC/PNG. Recognition uploads only multipart `photo` with `reuseAuthorized=false`.
 - Video guides: expo-video (`useVideoPlayer` + `VideoView`). Fonts: expo-font `useFonts` in App.tsx.
 - API URL: `process.env.EXPO_PUBLIC_API_URL`; if empty in development, `http://<Metro host IP>:8080/api/v1` from expo-constants hostUri. It includes /api/v1; paths start at the resource. Relative animation URLs resolve against the API origin, without /api/v1.
@@ -38,5 +38,4 @@ Inter-session project memory. Keep this file concise (about 50 lines); never sto
 - Release distribution: API URL, signing and HTTPS values are not documented after the migration; private values stay outside the repository.
 - HTTPS recovery links need domain associations; only the custom scheme was exercised.
 - Android verification after the Expo migration is pending.
-- Reminder preview is an in-app mock; there is no remote push.
 - Public history may contain older demo values; cleaning the current tree does not rewrite history.

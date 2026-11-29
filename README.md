@@ -13,7 +13,7 @@ Las ramas `feature/mobile-auth` y `feature/mobile-training-flow` ya fueron integ
 - Pestaña **Escanear**: cámara o galería JPEG, reconocimiento, top 3 incierto, selección manual y corrección; accesos desde Hoy y Mi rutina. Guías publicadas con video, pasos supervisados, errores comunes y registro de vista al abrir. Las máquinas vinculadas muestran “En tu rutina”; solo las de la sesión de hoy ofrecen “Registrar ejecución”.
 - Pestaña **Progreso**: historial paginado, filtro por rango de fechas y detalle de cada sesión.
 - Pestaña **Perfil**: nombre y correo del backend, rutina vigente, recordatorios locales y cierre de sesión confirmado.
-- **Recordatorios** (on-device): toggle, hora del aviso y preview; preferencias en AsyncStorage y notificaciones locales con `expo-notifications`. No hay notificaciones push remotas ni endpoint de recordatorios en la API.
+- **Recordatorios**: recordatorios push que envía la API (el teléfono se registra al iniciar sesión con su token de Expo y se da de baja al cerrarla) y recordatorios locales on-device (toggle, hora del aviso y preview; preferencias en AsyncStorage) con `expo-notifications`.
 - Renovación compartida de sesión: ante el primer HTTP 401 o 403 de una solicitud autenticada, se renuevan las cookies y se reintenta una vez. Si falla la renovación, la app abre Inicio de sesión y explica que la sesión expiró. Un 403 después del reintento sigue siendo una respuesta de acceso denegado.
 
 El reconocimiento envía multipart `photo` con `reuseAuthorized=false`; no autoriza conservar la foto para entrenamiento. Comparte cookies, refresh y `X-Client-Timezone` con las llamadas JSON. Si la cámara está denegada o el modelo no está disponible (503), puedes elegir del catálogo.
@@ -88,7 +88,7 @@ Los archivos de prueba viven en `__tests__/`; Jest simula los módulos nativos n
 5. Escanea el código QR con la cámara del iPhone; la app se abre en Expo Go.
 6. Inicia sesión con el cliente de demostración que imprime `formai-api/scripts/demo/demo-setup.sh`.
 
-Expo Go no usa notificaciones push remotas; los recordatorios locales funcionan. Si el inicio de sesión responde 200 pero la sesión no se conserva, revisa `JWT_COOKIE_SECURE=false`.
+Las notificaciones push funcionan en Expo Go para iOS: el proyecto EAS `@gonzaloqu3dena/formai` aporta el `projectId` de `app.json` y la app pide permiso al iniciar sesión. En Android, Expo Go ya no recibe push remotas (SDK 53+); allí se necesita una development build, y los recordatorios locales funcionan igual. En iOS, Expo Go no tiene lector de QR propio: usa la cámara del sistema o "Enter URL manually" con `exp://<IP del Mac>:8081`. Si el inicio de sesión responde 200 pero la sesión no se conserva, revisa `JWT_COOKIE_SECURE=false`.
 
 ## Ejecutar en un teléfono Android físico
 
